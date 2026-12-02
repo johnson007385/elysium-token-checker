@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Elysium Token Checker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+
+      :root {
+        --bg: #eef1f0;
+        --surface: #ffffff;
+        --surface-2: #e8edeb;
+        --ink: #0d1512;
+        --muted: #4d5f58;
+        --faint: #7d8f88;
+        --accent: #0a7d6c;
+        --accent-strong: #065f52;
+        --accent-ink: #ffffff;
+        --accent-soft: #d9f2ec;
+        --warn: #8a5d0d;
+        --warn-soft: #f7ecd2;
+        --danger: #b02e24;
+        --danger-soft: #fbe7e4;
+        --border: #d3dcd8;
+        --shadow: 0 14px 34px rgba(9, 38, 31, 0.09);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #070b0a;
+          --surface: #0e1512;
+          --surface-2: #16211c;
+          --ink: #e8f2ed;
+          --muted: #9db4aa;
+          --faint: #688075;
+          --accent: #3fe0bd;
+          --accent-strong: #7deccf;
+          --accent-ink: #04231b;
+          --accent-soft: #0f2f26;
+          --warn: #e8bd60;
+          --warn-soft: #2b2210;
+          --danger: #f28a80;
+          --danger-soft: #331714;
+          --border: #22332c;
+          --shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.55;
+      }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+      .wrap { max-width: 900px; margin: 0 auto; padding: 26px 18px 60px; }
+
+      /* ---------- status strip ---------- */
+      .status-strip {
+        display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 30px;
+      }
+      .pill {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 8px; padding: 7px 12px; font-size: 13px; color: var(--muted);
+      }
+      .pill b { color: var(--ink); font-weight: 700; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+      .dot.live { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+      .dot.err { background: var(--danger); box-shadow: 0 0 0 4px var(--danger-soft); }
+      .strip-spacer { flex: 1 1 auto; }
+
+      /* ---------- hero ---------- */
+      .kicker {
+        font-family: "IBM Plex Mono", monospace; font-size: 12.5px; font-weight: 600;
+        letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
+        margin: 0 0 12px;
+      }
+      h1 { font-size: clamp(34px, 7vw, 54px); line-height: 1.02; margin: 0 0 14px; font-weight: 900; letter-spacing: -0.025em; }
+      h1 .hl { color: var(--accent); }
+      .lede { font-size: 17px; color: var(--muted); max-width: 64ch; margin: 0 0 28px; }
+      .lede b { color: var(--ink); }
+
+      /* ---------- search ---------- */
+      .search-card {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+        padding: 20px; box-shadow: var(--shadow);
+      }
+      .search-card label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 9px; }
+      .search-row { display: flex; gap: 10px; }
+      .search-row input {
+        flex: 1 1 auto; min-width: 0;
+        background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px;
+        padding: 11px 14px; font-size: 14.5px; color: var(--ink);
+      }
+      .search-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+      .btn {
+        flex: none; border: 0; border-radius: 9px; cursor: pointer;
+        background: var(--accent); color: var(--accent-ink);
+        font: inherit; font-weight: 800; font-size: 15px; padding: 11px 24px;
+      }
+      .btn:hover { background: var(--accent-strong); color: var(--accent-ink); }
+      @media (prefers-color-scheme: dark) { .btn:hover { color: #04231b; } }
+      .btn:disabled { opacity: 0.55; cursor: wait; }
+      .quick { margin-top: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+      .chip {
+        border: 1px solid var(--border); background: var(--surface-2); color: var(--ink);
+        border-radius: 999px; padding: 6px 13px; font-size: 12.5px; cursor: pointer; min-height: 2.25rem;
+      }
+      .chip:hover { border-color: var(--accent); }
+      .form-err { display: none; margin-top: 13px; background: var(--danger-soft); color: var(--danger); border-radius: 9px; padding: 11px 14px; font-size: 14px; font-weight: 600; }
+      .form-err.show { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+      .form-err #formErrText { flex: 1 1 220px; }
+      .retry-btn {
+        display: none; flex: none; border: 1px solid currentColor; background: transparent; color: inherit;
+        border-radius: 7px; font: inherit; font-size: 13px; font-weight: 800; padding: 5px 14px; cursor: pointer; min-height: 2.25rem;
+      }
+      .form-err.show-retry .retry-btn { display: inline-block; }
+
+      /* ---------- progress ---------- */
+      .progress { display: none; margin-top: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+      .progress.show { display: block; }
+      .progress .p-row { display: flex; align-items: center; gap: 11px; font-weight: 700; font-size: 15px; }
+      .spinner { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 3px solid var(--accent-soft); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+      .progress .p-sub { color: var(--muted); font-size: 13.5px; margin-top: 5px; }
+
+      /* ---------- results ---------- */
+      .results { display: none; margin-top: 22px; }
+      .results.show { display: block; }
+      .verdict { border-radius: 14px; padding: 22px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); }
+      .verdict.found { border-color: var(--accent); }
+      .verdict .v-tag {
+        font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weight: 600;
+        letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px;
+      }
+      .verdict h2 { margin: 0 0 7px; font-size: 24px; letter-spacing: -0.015em; line-height: 1.2; }
+      .verdict p { margin: 0; color: var(--muted); font-size: 14.5px; }
+      .verdict .addr-line { word-break: break-all; font-size: 13px; margin-top: 12px; color: var(--ink); }
+      .lp-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+      .lp-count { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 700; }
+      .lp-count span { color: var(--muted); font-weight: 600; }
+
+      .token-list { display: grid; gap: 12px; margin-top: 16px; }
+      .token-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 17px 19px; }
+      .token-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .token-name { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+      .token-name .sym { color: var(--accent); }
+      .badge { flex: none; font-size: 11.5px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 4px 9px; margin-top: 3px; }
+      .token-rows { margin-top: 11px; display: grid; gap: 7px; font-size: 13.5px; color: var(--muted); }
+      .token-rows .r { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+      .token-rows .k { flex: none; width: 96px; color: var(--faint); font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; padding-top: 1px; }
+      .addr-box { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+      .addr-txt { word-break: break-all; font-size: 12.8px; color: var(--ink); }
+      .copy-btn {
+        flex: none; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink);
+        border-radius: 7px; font: inherit; font-size: 12px; font-weight: 700; padding: 4px 11px; cursor: pointer; min-height: 2rem;
+      }
+      .copy-btn:hover { border-color: var(--accent); }
+      .token-links { margin-top: 13px; display: flex; flex-wrap: wrap; gap: 8px; }
+      .token-links a {
+        display: inline-flex; align-items: center; min-height: 2.25rem;
+        text-decoration: none; font-weight: 700; font-size: 13.5px; color: var(--accent);
+        border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; background: var(--surface);
+      }
+      .token-links a:hover { border-color: var(--accent); }
+      .token-links button {
+        display: inline-flex; align-items: center; min-height: 2.25rem;
+        font: inherit; font-weight: 700; font-size: 13.5px; color: var(--accent);
+        border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; background: var(--surface); cursor: pointer;
+      }
+      .token-links button:hover { border-color: var(--accent); }
+
+      /* ---------- how it works ---------- */
+      .how { margin-top: 44px; }
+      .how h3 { font-size: 20px; margin: 0 0 6px; letter-spacing: -0.01em; }
+      .how > p { color: var(--muted); margin: 0 0 17px; font-size: 14.5px; max-width: 64ch; }
+      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .step { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 17px; }
+      .step .n { font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); display: inline-block; border-radius: 6px; padding: 3px 8px; margin-bottom: 11px; }
+      .step h4 { margin: 0 0 6px; font-size: 15.5px; }
+      .step p { margin: 0; font-size: 13.5px; color: var(--muted); }
+      @media (max-width: 640px) {
+        .steps { grid-template-columns: 1fr; }
+        .search-row { flex-direction: column; }
+        .btn { width: 100%; }
+      }
+
+      footer { margin-top: 38px; border-top: 1px solid var(--border); padding-top: 17px; font-size: 13px; color: var(--faint); display: grid; gap: 7px; }
+      footer a { color: var(--muted); }
+      footer .mono { font-size: 12.3px; word-break: break-all; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="status-strip">
+        <span class="pill"><span class="dot" id="chainDot"></span><span>Montra API · <b id="apiState">checking…</b></span></span>
+        <span class="pill">Chain ID <b>99901</b></span>
+        <span class="pill">Tokens launched on Montra <b class="mono" id="tokenTotal">…</b></span>
+        <span class="strip-spacer"></span>
+        <span class="pill">Gas token <b>HYPE</b></span>
+      </div>
+
+      <p class="kicker">Elysium Network · Launchpad Lookup</p>
+      <h1>Elysium <span class="hl">Token Checker</span></h1>
+      <p class="lede">
+        Paste any wallet address to see whether it has <b>ever created a token</b> on Elysium —
+        or paste a <b>token contract address</b> to look up that token directly: name, supply,
+        launch date, and market cap. The check asks the <b>Montra</b> launchpad's public API —
+        Montra is where most Elysium tokens are launched — and everything runs in your browser.
+        No server, no VPS, no sign-up, no API key.
+      </p>
+
+      <section class="search-card" aria-label="Wallet check form">
+        <label for="addrInput">Wallet or token contract address</label>
+        <div class="search-row">
+          <input id="addrInput" class="mono" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+                 placeholder="0x…" aria-describedby="formErr" />
+          <button class="btn" id="checkBtn" type="button">Check Wallet</button>
+        </div>
+        <div class="quick">
+          <span>No address handy?</span>
+          <button class="chip mono" id="exampleBtn" type="button">Try 0x4dFA…A67b — a wallet with 21 tokens</button>
+          <button class="chip mono" id="tokenExampleBtn" type="button">Try 0x1315…EC4B — the Checker token contract</button>
+        </div>
+        <div class="form-err" id="formErr" role="alert">
+          <span id="formErrText"></span>
+          <button class="retry-btn" id="retryBtn" type="button">Try again</button>
+        </div>
+      </section>
+
+      <section class="progress" id="progress" aria-live="polite">
+        <div class="p-row"><span class="spinner" aria-hidden="true"></span><span id="progressTitle">Scanning…</span></div>
+        <div class="p-sub" id="progressSub">Contacting the Montra API.</div>
+      </section>
+
+      <section class="results" id="results" aria-live="polite"></section>
+
+      <section class="how">
+        <h3>How it works</h3>
+        <p>Montra records the creator's wallet address for every token launched on its launchpad, and publishes that index as a public API. This page asks that API directly from your browser — there is no server in between.</p>
+        <div class="steps">
+          <div class="step">
+            <span class="n">Step 1</span>
+            <h4>Ask Montra's API</h4>
+            <p>Your browser asks Montra's public API (<span class="mono">api.montramarkets.xyz</span>) about the address both ways: as a token contract, and in the <span class="mono">creator</span> filter for wallets — then pages through every match. Each request is also sent two ways: if the browser's fetch path fails, the identical request is repeated over XMLHttpRequest, because some browsers and in-app webviews break one path while the other still works.</p>
+          </div>
+          <div class="step">
+            <span class="n">Step 2</span>
+            <h4>Read the launch records</h4>
+            <p>Each result carries the token's name, symbol, contract address, total supply, launch time, and current market cap — exactly as Montra recorded the launch.</p>
+          </div>
+          <div class="step">
+            <span class="n">Step 3</span>
+            <h4>Verify it yourself</h4>
+            <p>Each result shows the launch date (UTC) plus links to the token on Montra and on the Elysium explorer, so anyone can confirm the result independently.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <div>Coverage: token launches via Montra since the Elysium mainnet launch (Nov 9, 2026). Tokens launched on other launchpads, or deployed manually outside Montra, are not covered by this check. A wallet with zero results has simply never launched through Montra — handy for confirming a wallet is fresh before you fund it. Paste a token contract address instead to see that token's own launch record: name, supply, launch date, market cap, and its creator wallet.</div>
+        <div>Data source: <span class="mono">https://api.montramarkets.xyz</span> · Explorer: <a href="https://elysium.kinetiq.xyz/explorer" target="_blank" rel="noopener">elysium.kinetiq.xyz/explorer</a></div>
+      </footer>
+    </main>
+
+    <script>
+      "use strict";
+
+      var API_BASE = "https://api.montramarkets.xyz";
+      var MONTRA_SITE = "https://montramarkets.xyz";
+      var EXPLORER = "https://elysium.kinetiq.xyz/explorer";
+      var PAGE_SIZE = 100;
+      var MAX_PAGES = 20; // safety cap: up to 2,000 tokens per wallet
+
+      var $ = function (id) { return document.getElementById(id); };
+      var addrInput = $("addrInput"), checkBtn = $("checkBtn"), formErr = $("formErr");
+      var formErrText = $("formErrText"), retryBtn = $("retryBtn");
+      var lastAddr = "";
+      var progress = $("progress"), progressTitle = $("progressTitle"), progressSub = $("progressSub");
+      var results = $("results");
+
+      /* ---------------- Montra API helpers ---------------- */
+      // Every request in this section goes only to Montra's own API,
+      // the service this page is about; the address being checked is
+      // never sent anywhere else. Requests time out instead of hanging,
+      // and transient failures (network drop, timeout, HTTP 429/5xx)
+      // are retried automatically with backoff — six attempts over
+      // ~32 seconds of waiting — because the failures readers actually
+      // hit are brief mobile-network drops, and shorter ladders gave
+      // up inside a single drop.
+      //
+      // Each attempt also has TWO transports: fetch first, and — if
+      // fetch fails without an HTTP answer — the identical request
+      // over XMLHttpRequest, the browser's independent second request
+      // stack. That split exists because of a measured oddity, not a
+      // guess: on 2 Dec 2026 this page's fetch-based checks kept being
+      // rejected in the shell the page was opened in, while the API
+      // itself was provably healthy (HTTP 200 in ~10 ms, CORS open to
+      // every origin) and a standalone diagnostic on the reader's own
+      // phone reached the same API both ways. Whichever single
+      // request path a browser or in-app webview mishandles, the
+      // other path is this page's way through; an attempt only
+      // counts as failed when both transports have failed.
+      var REQUEST_TIMEOUT_MS = 15000;
+      var RETRY_DELAYS_MS = [1000, 2500, 5000, 9000, 14000];
+      var MAX_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
+
+      function delay(ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, ms); });
+      }
+      function parseJsonBody(text) {
+        try {
+          return JSON.parse(text);
+        } catch (e) {
+          var err = new Error("Montra API reply was not JSON");
+          err.kind = "parse";
+          throw err;
+        }
+      }
+      // One GET via fetch, resolving with the parsed JSON body. The
+      // body is read as text and parsed by hand (not res.json()) so a
+      // non-JSON answer — an intercepting filter or portal page
+      // served with HTTP 200 — is classified as its own failure kind
+      // instead of masquerading as a network failure, which is what
+      // res.json() rejections did before: they carried no HTTP status,
+      // so the retry logic and the error message both reported them
+      // as "could not reach the API". HTTP error statuses reject with
+      // err.status set; network drops and the 15-second timeout
+      // reject with no status.
+      function fetchJsonOnce(url) {
+        var fetched;
+        if (typeof AbortController === "function") {
+          var ctrl = new AbortController();
+          var timer = setTimeout(function () { ctrl.abort(); }, REQUEST_TIMEOUT_MS);
+          fetched = fetch(url, { signal: ctrl.signal }).then(function (res) {
+            clearTimeout(timer);
+            return res;
+          }, function (err) {
+            clearTimeout(timer);
+            throw err;
+          });
+        } else {
+          fetched = fetch(url);
+        }
+        return fetched.then(function (res) {
+          return res.text().then(function (text) {
+            if (!res.ok) {
+              var err = new Error("Montra API HTTP " + res.status);
+              err.status = res.status;
+              throw err;
+            }
+            return parseJsonBody(text);
+          });
+        });
+      }
+      // The identical GET via XMLHttpRequest. Error classification
+      // matches fetchJsonOnce: HTTP statuses carry err.status,
+      // network failures carry none, timeouts reject as AbortError,
+      // and non-JSON 200 answers reject with err.kind "parse".
+      function xhrJsonOnce(url) {
+        return new Promise(function (resolve, reject) {
+          var xhr = new XMLHttpRequest();
+          xhr.open("GET", url, true);
+          xhr.timeout = REQUEST_TIMEOUT_MS;
+          xhr.onload = function () {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try { resolve(parseJsonBody(xhr.responseText)); }
+              catch (e) { reject(e); }
+            } else {
+              var err = new Error("Montra API HTTP " + xhr.status);
+              err.status = xhr.status;
+              reject(err);
+            }
+          };
+          xhr.onerror = function () { reject(new Error("XHR network error")); };
+          xhr.ontimeout = function () {
+            var err = new Error("XHR timed out");
+            err.name = "AbortError";
+            reject(err);
+          };
+          xhr.send();
+        });
+      }
+      // Any successful API answer, from any call on the page, proves the API
+      // is reachable — reflect that in the status strip immediately instead
+      // of waiting for the next probe.
+      function markApiLive() {
+        var dot = $("chainDot");
+        if (dot && dot.className !== "dot live") {
+          dot.className = "dot live";
+          $("apiState").textContent = "live";
+        }
+      }
+      function apiGet(path, onRetry) {
+        var url = API_BASE + path;
+        var attempt = 0;
+        function tryOnce() {
+          attempt++;
+          // One attempt: fetch first; if fetch fails without an HTTP
+          // answer (rejected outright, timed out, or a non-JSON body),
+          // the same attempt immediately repeats the identical request
+          // over XHR before the backoff ladder moves on. An HTTP error
+          // status is a real answer from the API itself, so it is
+          // never masked by the second transport — the retry decision
+          // below sees it as-is (this keeps the token lookup's 404
+          // verdict exact). If both transports fail, a non-JSON-body
+          // error wins the report: something answered in the API's
+          // place, and that is more useful to know than a bare drop.
+          return fetchJsonOnce(url).catch(function (fetchErr) {
+            if (fetchErr && typeof fetchErr.status === "number") throw fetchErr;
+            return xhrJsonOnce(url).catch(function (xhrErr) {
+              if (xhrErr && typeof xhrErr.status === "number") throw xhrErr;
+              if (xhrErr && xhrErr.kind === "parse") throw xhrErr;
+              throw fetchErr;
+            });
+          }).then(function (data) {
+            markApiLive();
+            return data;
+          }).catch(function (err) {
+            var status = err && typeof err.status === "number" ? err.status : null;
+            var retryable = status === null || status === 429 || status >= 500;
+            if (retryable && attempt < MAX_ATTEMPTS) {
+              if (onRetry) onRetry(attempt);
+              return delay(RETRY_DELAYS_MS[attempt - 1]).then(tryOnce);
+            }
+            throw err;
+          });
+        }
+        return tryOnce();
+      }
+      function describeFailure(err) {
+        if (err && err.name === "AbortError") {
+          return "The Montra API took too long to answer, even after retrying. It may be overloaded, or your connection dropped — please try again.";
+        }
+        if (err && typeof err.status === "number") {
+          return "The Montra API answered with an error (HTTP " + err.status + "). It may be briefly unavailable — please try again in a moment.";
+        }
+        if (err && err.kind === "parse") {
+          return "Something between your browser and the Montra API answered in the API's place — the reply wasn't the API's data. A content filter, VPN, or sign-in portal can do this; try again, or on a different connection.";
+        }
+        return "Your browser could not reach the Montra API (api.montramarkets.xyz) on any attempt. Check your connection, then try again.";
+      }
+
+      // Fetch every token the API lists for this creator, page by page.
+      function fetchCreatorTokens(addr, onPage, onRetry) {
+        var all = [];
+        function nextPage(n) {
+          return apiGet("/api/tokens?creator=" + addr + "&limit=" + PAGE_SIZE + "&page=" + n, onRetry).then(function (d) {
+            var tokens = Array.isArray(d.tokens) ? d.tokens : [];
+            all = all.concat(tokens);
+            var pages = typeof d.pages === "number" ? d.pages : 1;
+            var total = typeof d.total === "number" ? d.total : all.length;
+            if (onPage) onPage(all.length, total, n, pages);
+            if (n < pages && n < MAX_PAGES) return nextPage(n + 1);
+            return all;
+          });
+        }
+        return nextPage(1);
+      }
+
+      // Look up a single token by its contract address. Resolves with the
+      // token record; rejects with err.status 404 when the address is not a
+      // Montra token (for example, when it is a plain wallet).
+      function fetchTokenByAddress(addr, onRetry) {
+        return apiGet("/api/tokens/" + addr, onRetry);
+      }
+
+      /* ---------------- formatting helpers ---------------- */
+      function formatSupply(rawStr) {
+        // Montra supplies are raw integer strings with 18 decimals.
+        if (!rawStr) return "—";
+        var v;
+        try { v = BigInt(rawStr); } catch (e) { return "—"; }
+        if (v === 0n) return "0";
+        var scaled = v / (10n ** 14n); // value * 10^4, truncated
+        var num = Number(scaled) / 10000;
+        if (!isFinite(num)) return "—";
+        return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(num);
+      }
+      function formatUsd(n) {
+        if (typeof n !== "number" || !isFinite(n)) return "—";
+        return new Intl.NumberFormat("en-US", {
+          style: "currency", currency: "USD",
+          notation: n >= 10000 ? "compact" : "standard",
+          maximumFractionDigits: 2
+        }).format(n);
+      }
+      function formatDateUTC(unixSec) {
+        var d = new Date(unixSec * 1000);
+        return new Intl.DateTimeFormat("en-GB", {
+          timeZone: "UTC", day: "numeric", month: "short", year: "numeric",
+          hour: "2-digit", minute: "2-digit"
+        }).format(d) + " UTC";
+      }
+      function shortAddr(a) { return a.slice(0, 6) + "…" + a.slice(-4); }
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+
+      /* ---------------- API status strip ---------------- */
+      // The probe asks for the smallest response the API offers
+      // (/api/tokens?limit=1, ~1 KB) and goes through the same patient
+      // retry ladder as a real check (apiGet) — both request
+      // transports included. The strip therefore only says
+      // "unreachable" after six attempts spread over half a minute
+      // have all failed on both transports; earlier versions probed
+      // with a single quick shot (once at a ~350 KB endpoint, later a
+      // single 8-second shot) and cried unreachable on healthy days
+      // whenever the reader's own route to the API was briefly slow.
+      // Any successful check also flips the strip back to "live"
+      // immediately via markApiLive().
+      var probeInFlight = false;
+      function refreshStatus() {
+        if (probeInFlight) return;
+        probeInFlight = true;
+        apiGet("/api/tokens?limit=1").then(function (d) {
+          if (typeof d.total === "number") $("tokenTotal").textContent = d.total.toLocaleString("en-US");
+        }).catch(function () {
+          $("chainDot").className = "dot err";
+          $("apiState").textContent = "unreachable";
+        }).then(function () { probeInFlight = false; });
+      }
+      refreshStatus();
+      setInterval(refreshStatus, 45000);
+
+      /* ---------------- UI flow ---------------- */
+      function setProgress(title, sub) {
+        progressTitle.textContent = title;
+        progressSub.textContent = sub;
+      }
+      function showError(msg, canRetry) {
+        formErrText.textContent = msg;
+        formErr.classList.toggle("show-retry", !!canRetry);
+        formErr.classList.add("show");
+      }
+      function hideError() { formErr.classList.remove("show"); }
+
+      function runCheck(rawAddr) {
+        hideError();
+        results.classList.remove("show");
+        results.innerHTML = "";
+        var addr = (rawAddr || "").trim();
+        if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) {
+          showError("That doesn't look like an EVM address. Enter a full wallet or token contract address: 0x followed by 40 hexadecimal characters.");
+          return;
+        }
+        addr = addr.toLowerCase();
+        lastAddr = addr;
+        checkBtn.disabled = true;
+        progress.classList.add("show");
+        setProgress("Asking Montra's API…", "Looking up " + shortAddr(addr) + " both ways at once — as a token contract and as a wallet.");
+
+        function onRetry(failedAttempt) {
+          setProgress("The API didn't answer — retrying…",
+            "Attempt " + (failedAttempt + 1) + " of " + MAX_ATTEMPTS + " for " + shortAddr(addr) +
+            ". The Montra API is sometimes briefly unreachable; the check retries on its own.");
+        }
+        function finish() {
+          checkBtn.disabled = false;
+          progress.classList.remove("show");
+        }
+
+        // An address can be a token contract or a wallet, so ask Montra
+        // both ways AT THE SAME TIME. The lookups used to run one after
+        // the other, so on a flaky connection the token lookup burned its
+        // whole retry ladder before the wallet lookup even started — the
+        // check took minutes and read as "unreachable". In parallel, the
+        // first route to answer decides, and one route's bad patch no
+        // longer blocks the other.
+        var settled = false;
+        function settle(fn) {
+          if (settled) return;
+          settled = true;
+          fn();
+          finish();
+        }
+
+        var tokenOutcome = null;   // { ok:true, token } | { ok:false, err }
+        var creatorOutcome = null; // { ok:true, entries } | { ok:false, err }
+        function maybeSettleFromCreator() {
+          if (!creatorOutcome || !creatorOutcome.ok) return;
+          if (tokenOutcome && tokenOutcome.ok) return; // token result wins; handled there
+          var entries = creatorOutcome.entries;
+          if (entries.length > 0) {
+            // A wallet that created tokens is a complete answer on its
+            // own — don't hold it hostage to the token-contract lookup.
+            settle(function () { renderResults(addr, entries); });
+            return;
+          }
+          if (!tokenOutcome) return; // an empty creator result still needs the token verdict
+          if (entries.length === 0 && !(tokenOutcome.err && tokenOutcome.err.status === 404)) {
+            // Creator side answered "none" but the token lookup failed for
+            // a real reason (not a 404), so claiming "never launched"
+            // would be a guess — report the failure instead.
+            var tokenErr = tokenOutcome.err;
+            settle(function () { showError("The check failed. " + describeFailure(tokenErr), true); });
+            return;
+          }
+          settle(function () { renderResults(addr, entries); });
+        }
+
+        fetchTokenByAddress(addr, onRetry).then(function (t) {
+          tokenOutcome = { ok: true, token: t };
+          settle(function () { renderTokenResult(addr, t); });
+        }).catch(function (tokenErr) {
+          tokenOutcome = { ok: false, err: tokenErr };
+          if (creatorOutcome && !creatorOutcome.ok) {
+            settle(function () { showError("The check failed. " + describeFailure(creatorOutcome.err), true); });
+            return;
+          }
+          maybeSettleFromCreator();
+        });
+
+        fetchCreatorTokens(addr, function (loaded, total, page, pages) {
+          if (settled || tokenOutcome) return;
+          if (pages > 1) {
+            setProgress("Loading launches…",
+              "Found " + total + " tokens for " + shortAddr(addr) + " — loaded " + loaded + " so far (page " + page + " of " + pages + ").");
+          }
+        }, onRetry).then(function (tokens) {
+          var entries = tokens.map(function (t) {
+            return {
+              token: String(t.address || "").toLowerCase(),
+              name: t.name || "(unnamed token)",
+              symbol: t.symbol || "???",
+              supply: formatSupply(t.supply),
+              mcapUsd: typeof t.marketCapUsd === "number" ? t.marketCapUsd : null,
+              launchedAt: typeof t.launchedAt === "number" ? t.launchedAt : null
+            };
+          }).filter(function (e) { return /^0x[0-9a-f]{40}$/.test(e.token); });
+          entries.sort(function (a, b) { return (b.launchedAt || 0) - (a.launchedAt || 0); });
+          creatorOutcome = { ok: true, entries: entries };
+          maybeSettleFromCreator();
+        }).catch(function (err) {
+          creatorOutcome = { ok: false, err: err };
+          if (tokenOutcome && !tokenOutcome.ok) {
+            settle(function () { showError("The check failed. " + describeFailure(err), true); });
+          } else if (!tokenOutcome) {
+            setProgress("Asking Montra's API…", "Still waiting on the token-contract lookup for " + shortAddr(addr) + "…");
+          }
+          // If the token lookup already succeeded it settles on its own.
+        });
+      }
+
+      function renderResults(addr, entries) {
+        var found = entries.length > 0;
+        var html = "";
+        html += '<div class="verdict' + (found ? " found" : "") + '">';
+        if (found) {
+          html += '<p class="v-tag">Tokens found</p>';
+          html += "<h2>This wallet has created " + entries.length + (entries.length === 1 ? " token" : " tokens") + " on Montra</h2>";
+          html += "<p>Every Montra launch by this wallet is listed below, newest first.</p>";
+        } else {
+          html += '<p class="v-tag">No tokens found</p>';
+          html += "<h2>This wallet has never launched a token on Montra</h2>";
+          html += "<p>No Montra launches for this wallet since the Elysium mainnet went live. The wallet may only have been used for regular transactions, or its tokens may have been launched on another launchpad or deployed manually.</p>";
+        }
+        html += '<div class="addr-line mono">' + escapeHtml(addr) + "</div>";
+        html += '<div class="lp-counts">';
+        html += '<span class="lp-count">Montra <span>· ' + entries.length + (entries.length === 1 ? " token" : " tokens") + "</span></span>";
+        html += "</div></div>";
+
+        if (found) {
+          html += '<div class="token-list">';
+          entries.forEach(function (e) {
+            html += '<article class="token-card">';
+            html += '<div class="token-head"><div class="token-name">' + escapeHtml(e.name) +
+                    ' <span class="sym">$' + escapeHtml(e.symbol) + "</span></div>" +
+                    '<span class="badge">Montra</span></div>';
+            html += '<div class="token-rows">';
+            html += '<div class="r"><span class="k">Contract</span><span class="addr-box"><span class="addr-txt mono">' +
+                    escapeHtml(e.token) + '</span><button class="copy-btn" type="button" data-copy="' + escapeHtml(e.token) + '">Copy</button></span></div>';
+            html += '<div class="r"><span class="k">Launched</span><span>' +
+                    (e.launchedAt ? escapeHtml(formatDateUTC(Math.floor(e.launchedAt / 1000))) : "—") +
+                    "</span></div>";
+            html += '<div class="r"><span class="k">Total supply</span><span>' + escapeHtml(e.supply) + " " + escapeHtml(e.symbol) + "</span></div>";
+            html += '<div class="r"><span class="k">Market cap</span><span>' + escapeHtml(formatUsd(e.mcapUsd)) + "</span></div>";
+            html += "</div>";
+            html += '<div class="token-links">' +
+                    '<a href="' + MONTRA_SITE + "/token/" + e.token + '" target="_blank" rel="noopener">Token on Montra ↗</a>' +
+                    '<a href="' + EXPLORER + "/token/" + e.token + '" target="_blank" rel="noopener">Token on Explorer ↗</a>' +
+                    "</div>";
+            html += "</article>";
+          });
+          html += "</div>";
+        }
+        results.innerHTML = html;
+        results.classList.add("show");
+
+        wireCopyButtons();
+        results.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function wireCopyButtons() {
+        var copyBtns = results.querySelectorAll("[data-copy]");
+        copyBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var text = btn.getAttribute("data-copy");
+            function done() {
+              btn.textContent = "Copied ✓";
+              setTimeout(function () { btn.textContent = "Copy"; }, 1600);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(done).catch(done);
+            } else { done(); }
+          });
+        });
+      }
+
+      // Render the result when the pasted address is itself a token contract.
+      function renderTokenResult(addr, t) {
+        var tokenAddr = String(t.address || addr).toLowerCase();
+        var name = t.name || "(unnamed token)";
+        var symbol = t.symbol || "???";
+        var creator = (typeof t.creator === "string" && /^0x[0-9a-fA-F]{40}$/.test(t.creator)) ? t.creator.toLowerCase() : null;
+        var launchedAt = typeof t.launchedAt === "number" ? t.launchedAt : null;
+        var mcapUsd = typeof t.marketCapUsd === "number" ? t.marketCapUsd : null;
+
+        var html = "";
+        html += '<div class="verdict found">';
+        html += '<p class="v-tag">Token found</p>';
+        html += "<h2>" + escapeHtml(name) + " ($" + escapeHtml(symbol) + ") is a Montra token</h2>";
+        html += "<p>This contract address belongs to a token launched on Montra. Its launch record is below, exactly as Montra recorded it.</p>";
+        html += '<div class="addr-line mono">' + escapeHtml(tokenAddr) + "</div>";
+        html += "</div>";
+
+        html += '<div class="token-list">';
+        html += '<article class="token-card">';
+        html += '<div class="token-head"><div class="token-name">' + escapeHtml(name) +
+                ' <span class="sym">$' + escapeHtml(symbol) + "</span></div>" +
+                '<span class="badge">Montra</span></div>';
+        html += '<div class="token-rows">';
+        html += '<div class="r"><span class="k">Contract</span><span class="addr-box"><span class="addr-txt mono">' +
+                escapeHtml(tokenAddr) + '</span><button class="copy-btn" type="button" data-copy="' + escapeHtml(tokenAddr) + '">Copy</button></span></div>';
+        if (creator) {
+          html += '<div class="r"><span class="k">Creator</span><span class="addr-box"><span class="addr-txt mono">' +
+                  escapeHtml(creator) + '</span><button class="copy-btn" type="button" data-copy="' + escapeHtml(creator) + '">Copy</button></span></div>';
+        }
+        html += '<div class="r"><span class="k">Launched</span><span>' +
+                (launchedAt ? escapeHtml(formatDateUTC(Math.floor(launchedAt / 1000))) : "—") +
+                "</span></div>";
+        html += '<div class="r"><span class="k">Total supply</span><span>' + escapeHtml(formatSupply(t.supply)) + " " + escapeHtml(symbol) + "</span></div>";
+        html += '<div class="r"><span class="k">Market cap</span><span>' + escapeHtml(formatUsd(mcapUsd)) + "</span></div>";
+        html += "</div>";
+        html += '<div class="token-links">' +
+                '<a href="' + MONTRA_SITE + "/token/" + tokenAddr + '" target="_blank" rel="noopener">Token on Montra ↗</a>' +
+                '<a href="' + EXPLORER + "/token/" + tokenAddr + '" target="_blank" rel="noopener">Token on Explorer ↗</a>' +
+                (creator ? '<button type="button" data-creator="' + escapeHtml(creator) + '">See all tokens by its creator</button>' : "") +
+                "</div>";
+        html += "</article>";
+        html += "</div>";
+
+        results.innerHTML = html;
+        results.classList.add("show");
+        wireCopyButtons();
+        var creatorBtn = results.querySelector("[data-creator]");
+        if (creatorBtn) {
+          creatorBtn.addEventListener("click", function () {
+            addrInput.value = creatorBtn.getAttribute("data-creator");
+            runCheck(addrInput.value);
+          });
+        }
+        results.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      retryBtn.addEventListener("click", function () { if (lastAddr) runCheck(lastAddr); });
+      checkBtn.addEventListener("click", function () { runCheck(addrInput.value); });
+      addrInput.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") runCheck(addrInput.value);
+      });
+      addrInput.addEventListener("input", hideError);
+      $("exampleBtn").addEventListener("click", function () {
+        addrInput.value = "0x4dFAa538b9e1f568c71Fe6e5d4d9d6744606A67b";
+        runCheck(addrInput.value);
+      });
+      $("tokenExampleBtn").addEventListener("click", function () {
+        addrInput.value = "0x1315bb5075204Bd7a9b6bae4c356DD3c7022EC4B";
+        runCheck(addrInput.value);
+      });
+    </script>
+  </body>
+</html>
